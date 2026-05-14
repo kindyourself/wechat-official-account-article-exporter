@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>公众号文章抓取</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div>
+        <h1>公众号文章抓取</h1>
+        <p id="sessionSummary">正在读取登录状态</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="secondary" id="refreshSessionBtn" type="button">
+          <span data-lucide="refresh-cw"></span>
+          刷新状态
+        </button>
+        <button class="danger" id="clearSessionBtn" type="button">
+          <span data-lucide="log-out"></span>
+          清除登录态
+        </button>
+      </div>
+    </header>
+
+    <section class="workspace">
+      <aside class="side-panel">
+        <section class="panel">
+          <div class="panel-title">
+            <h2>账号管理</h2>
+            <span id="loginBadge" class="badge">未登录</span>
+          </div>
+          <div class="button-row">
+            <button id="scanLoginBtn" type="button">
+              <span data-lucide="scan-line"></span>
+              扫码登录
+            </button>
+            <button class="secondary" id="stopLoginBtn" type="button">
+              <span data-lucide="x"></span>
+              取消
+            </button>
+          </div>
+          <div class="login-state">
+            <div id="loginMessage">等待操作</div>
+            <img id="qrPreview" class="qr-preview" alt="登录二维码">
+          </div>
+          <details class="manual-box">
+            <summary>手动保存 Cookie / Token</summary>
+            <label>
+              Token 或后台 URL
+              <input id="manualToken" autocomplete="off" placeholder="123456789 或 mp.weixin.qq.com/...token=123456789">
+            </label>
+            <label>
+              Cookie
+              <textarea id="manualCookie" rows="5" placeholder="从浏览器开发者工具复制 mp.weixin.qq.com 请求 Cookie"></textarea>
+            </label>
+            <button id="manualSaveBtn" type="button">
+              <span data-lucide="save"></span>
+              保存
+            </button>
+          </details>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <h2>采集文章列表</h2>
+          </div>
+          <label>
+            名称或关键词
+            <input id="accountSearchInput" autocomplete="off" placeholder="输入后自动搜索">
+          </label>
+          <div id="accountResults" class="account-results"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <h2>本地文章库</h2>
+            <button class="secondary" id="refreshLibraryBtn" type="button">
+              <span data-lucide="refresh-cw"></span>
+              刷新
+            </button>
+          </div>
+          <div id="libraryResults" class="account-results"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <h2>导入本地库</h2>
+          </div>
+          <label>
+            ZIP 名称
+            <input id="zipImportName" placeholder="例如：二年级资料包">
+          </label>
+          <label>
+            ZIP 文件
+            <input id="zipFile" type="file" accept=".zip,application/zip">
+          </label>
+          <button id="importZipBtn" type="button">
+            <span data-lucide="file-archive"></span>
+            导入 ZIP
+          </button>
+          <label class="url-import">
+            文章链接
+            <textarea id="articleUrls" rows="5" placeholder="每行一个微信公众号文章链接"></textarea>
+          </label>
+          <label>
+            链接库名称
+            <input id="urlImportName" placeholder="例如：手动导入文章">
+          </label>
+          <button id="importUrlsBtn" type="button">
+            <span data-lucide="link"></span>
+            导入文章链接
+          </button>
+        </section>
+      </aside>
+
+      <section class="main-panel">
+        <section class="panel filter-panel">
+          <div class="panel-title">
+            <div>
+              <h2>本地筛选</h2>
+              <p id="selectedAccountText">请选择本地文章库，或先搜索公众号后刷新列表入库</p>
+            </div>
+            <div class="button-row">
+              <button id="loadArticlesBtn" type="button" disabled>
+                <span data-lucide="database"></span>
+                读取本地列表
+              </button>
+              <button class="secondary" id="refreshArticlesBtn" type="button" disabled>
+                <span data-lucide="cloud-download"></span>
+                从微信刷新
+              </button>
+            </div>
+          </div>
+
+          <div class="filters">
+            <label>
+              时间开始
+              <input id="startDate" type="date">
+            </label>
+            <label>
+              时间结束
+              <input id="endDate" type="date">
+            </label>
+            <label>
+              标题筛选
+              <input id="titleKeyword" placeholder="标题包含">
+            </label>
+            <label>
+              合集 / 标签
+              <input id="tagKeyword" placeholder="标签包含">
+            </label>
+            <label class="checkline">
+              <input id="originalOnly" type="checkbox">
+              只看原创
+            </label>
+            <label>
+              拉取页数
+              <input id="pages" type="number" min="1" max="20" value="3">
+            </label>
+            <label>
+              每页条数
+              <input id="count" type="number" min="1" max="20" value="5">
+            </label>
+          </div>
+          <div id="libraryStatus" class="library-status">筛选只读取本地文章库；“从微信刷新”和“缓存所选正文”才会访问微信。</div>
+        </section>
+
+        <section class="panel article-panel">
+          <div class="table-toolbar">
+            <label class="checkline">
+              <input id="selectAllArticles" type="checkbox">
+              全选当前列表
+            </label>
+            <span id="articleCount">0 篇文章</span>
+          </div>
+          <div id="articleList" class="article-list empty">暂无文章</div>
+        </section>
+
+        <section class="panel export-panel">
+          <div class="panel-title">
+            <div>
+              <h2>导出与整理</h2>
+              <p>后续筛选和整理默认从本地 HTML 文件执行。先缓存正文，再批量整理最稳。</p>
+            </div>
+            <div class="button-row">
+              <button class="secondary" id="cacheHtmlBtn" type="button" disabled>
+                <span data-lucide="hard-drive-download"></span>
+                缓存所选正文
+              </button>
+              <button id="exportBtn" type="button" disabled>
+                <span data-lucide="download"></span>
+                导出所选
+              </button>
+              <button id="exportLibraryBtn" type="button" disabled>
+                <span data-lucide="folder-down"></span>
+                导出整库
+              </button>
+            </div>
+          </div>
+
+          <div class="export-grid">
+            <fieldset>
+              <legend>格式</legend>
+              <label class="radio"><input type="radio" name="format" value="docx" checked> Word</label>
+              <label class="radio"><input type="radio" name="format" value="html"> HTML</label>
+              <label class="radio"><input type="radio" name="format" value="markdown"> Markdown</label>
+            </fieldset>
+            <fieldset>
+              <legend>整理模式</legend>
+              <label class="radio"><input type="radio" name="extractMode" value="gradeQa" checked> 年级题目 / 答案</label>
+              <label class="radio"><input type="radio" name="extractMode" value="keyword"> 正文关键词</label>
+              <label class="radio"><input type="radio" name="extractMode" value="selector"> CSS 选择器</label>
+            </fieldset>
+            <label>
+              年级
+              <input id="gradeKeyword" value="二年级" placeholder="例如：二年级">
+            </label>
+          </div>
+
+          <div class="export-grid detail-grid">
+            <label>
+              题目关键词
+              <textarea id="questionKeywords" rows="4" placeholder="题目&#10;练习&#10;试题&#10;测试"></textarea>
+            </label>
+            <label>
+              答案关键词
+              <textarea id="answerKeywords" rows="4" placeholder="答案&#10;参考答案&#10;解析"></textarea>
+            </label>
+            <label>
+              正文关键词
+              <textarea id="contentKeywords" rows="4" placeholder="每行一个关键词；匹配段落会被整理进文档"></textarea>
+            </label>
+            <label>
+              CSS 选择器
+              <textarea id="contentSelectors" rows="4" placeholder="#js_content p&#10;.custom-section"></textarea>
+            </label>
+          </div>
+          <div id="exportStatus" class="export-status"></div>
+        </section>
+      </section>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
